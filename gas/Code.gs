@@ -59,6 +59,27 @@ function getState() {
   };
 }
 
+/** รายการรูปปัจจุบัน (ไม่ส่งตัวรูป) — เร็ว ใช้ตรวจว่ารูปไหนเปลี่ยน */
+function getManifest() {
+  var files = {}, hasOld = {}, olds = {};
+  var it = oldFolder_().getFiles();
+  while (it.hasNext()) { olds[it.next().getName().split('__')[0]] = true; }
+  var cur = imgFolder_().getFiles();
+  while (cur.hasNext()) {
+    var f = cur.next(), n = f.getName().replace(/\.jpg$/, '');
+    if (SLOTS.indexOf(n) >= 0) files[n] = {id: f.getId(), t: f.getLastUpdated().getTime()};
+  }
+  SLOTS.forEach(function (s) { hasOld[s] = !!olds[s]; });
+  return {files: files, hasOld: hasOld, changed: changed_(), folderUrl: 'https://drive.google.com/drive/folders/' + CFG.ROOT_ID};
+}
+
+/** รูปเดียว (หน้าเว็บเรียกพร้อมกันหลายรูป) */
+function getImage(slot) {
+  if (SLOTS.indexOf(slot) < 0) throw new Error('slot');
+  var f = current_(slot);
+  return f ? {id: f.getId(), t: f.getLastUpdated().getTime(), data: dataUrl_(f)} : null;
+}
+
 /** เปลี่ยนรูป: ย้ายรูปเดิมไปโฟลเดอร์ "รูปเก่า" แล้วบันทึกรูปใหม่เป็นรูปปัจจุบัน */
 function setImage(slot, dataUrl) {
   if (SLOTS.indexOf(slot) < 0) throw new Error('slot');
@@ -70,10 +91,10 @@ function setImage(slot, dataUrl) {
       old.moveTo(oldFolder_());
     }
     var bytes = Utilities.base64Decode(dataUrl.split(',')[1]);
-    imgFolder_().createFile(Utilities.newBlob(bytes, 'image/jpeg', slot + '.jpg'));
+    var nf = imgFolder_().createFile(Utilities.newBlob(bytes, 'image/jpeg', slot + '.jpg'));
     var ch = changed_(); if (ch.indexOf(slot) < 0) ch.push(slot);
     props_().setProperty('changed', JSON.stringify(ch));
-    return {ok: true, hasOld: true};
+    return {ok: true, hasOld: true, id: nf.getId(), t: nf.getLastUpdated().getTime()};
   } finally { lock.releaseLock(); }
 }
 
@@ -92,7 +113,7 @@ function restoreImage(slot) {
     if (!latest) return {ok: false};
     var cur = current_(slot); if (cur) cur.setTrashed(true);
     latest.setName(slot + '.jpg'); latest.moveTo(imgFolder_());
-    return {ok: true, image: dataUrl_(latest), hasOld: more > 1};
+    return {ok: true, image: dataUrl_(latest), hasOld: more > 1, id: latest.getId(), t: latest.getLastUpdated().getTime()};
   } finally { lock.releaseLock(); }
 }
 
@@ -121,7 +142,7 @@ function getHistory() {
 }
 
 /** API สำหรับหน้าเว็บภายนอก (GitHub Pages + Supabase) — POST body: {"fn":"...","args":[...]} */
-var API = {getState: getState, setImage: setImage, restoreImage: restoreImage, saveCaptions: saveCaptions, savePdf: savePdf, getHistory: getHistory};
+var API = {getManifest: getManifest, getImage: getImage, getState: getState, setImage: setImage, restoreImage: restoreImage, saveCaptions: saveCaptions, savePdf: savePdf, getHistory: getHistory};
 function doPost(e) {
   var out;
   try {

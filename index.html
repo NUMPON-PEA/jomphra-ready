@@ -164,7 +164,8 @@ let idbP=null;
 const idb=()=>idbP||(idbP=new Promise((ok,no)=>{try{const r=indexedDB.open('jomphra-ready',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}));
 const cache={get:async k=>{try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('c').objectStore('c').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}},
  set:async(k,v)=>{try{const d=await idb();d.transaction('c','readwrite').objectStore('c').put(v,k)}catch(e){}}};
-const saveCache=()=>cache.set('state',{images:{...img},hasOld:{...hasOld},folderUrl:$('folder').href||''});
+const meta={};/* slot -> {id,t} of the Drive file shown */
+const saveCache=()=>cache.set('state',{images:{...img},hasOld:{...hasOld},meta:{...meta},folderUrl:$('folder').href||''});
 /* PDF libraries load only when needed (preloaded after the page is idle) */
 const addJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('โหลดไลบรารีไม่สำเร็จ'));document.head.appendChild(s)});
 let libP=null;
@@ -213,12 +214,26 @@ async function start(){
  const cp=LS.get('captions');if(cp)document.querySelectorAll('[data-c]').forEach(h=>{if(cp[h.dataset.c])h.textContent=cp[h.dataset.c]});
  const pp=LS.get('pos');if(pp)Object.assign(pos,pp);
  const c=await cache.get('state');
- if(c&&c.images){Object.assign(img,c.images);Object.assign(hasOld,c.hasOld||{});Object.keys(img).forEach(paint);if(c.folderUrl)$('folder').href=c.folderUrl;done();msg('กำลังตรวจรูปล่าสุดจาก Google Drive…')}
+ if(c&&c.images){Object.assign(img,c.images);Object.assign(hasOld,c.hasOld||{});Object.assign(meta,c.meta||{});Object.keys(img).forEach(paint);if(c.folderUrl)$('folder').href=c.folderUrl;done();msg('กำลังตรวจรูปล่าสุดจาก Google Drive…')}
  else if(L)L.textContent='กำลังโหลดรูปจาก Google Drive… (ครั้งแรกอาจใช้เวลาสักครู่)';
  /* 2) Drive and Supabase in parallel */
- const drive=async u=>{const s=await run('getState');
-  Object.keys(s.images).forEach(k=>{const ch=img[k]!==s.images[k];img[k]=s.images[k];hasOld[k]=s.hasOld[k];if(ch)paint(k);else document.querySelector('.ph[data-k="'+k+'"] .undo').hidden=!hasOld[k]});
-  (s.changed||[]).forEach(k=>mark(k,1));$('folder').href=s.folderUrl;saveCache();done();if(/กำลังตรวจ|กำลังโหลด/.test($('msg').textContent))msg('')};
+ const setImg=(k,data)=>{const ch=img[k]!==data;img[k]=data;if(ch)paint(k)};
+ const undoBtn=k=>{document.querySelector('.ph[data-k="'+k+'"] .undo').hidden=!hasOld[k]};
+ const drive=async()=>{
+  let m;
+  try{m=await run('getManifest')}catch(e){
+   if(!/unknown fn/.test(e.message))throw e;
+   /* older Apps Script deployment: one big call */
+   const s=await run('getState');Object.keys(s.images).forEach(k=>{hasOld[k]=s.hasOld[k];setImg(k,s.images[k]);undoBtn(k)});
+   (s.changed||[]).forEach(k=>mark(k,1));$('folder').href=s.folderUrl;saveCache();done();if(/กำลังตรวจ|กำลังโหลด/.test($('msg').textContent))msg('');return}
+  Object.assign(hasOld,m.hasOld);Object.keys(m.hasOld).forEach(undoBtn);(m.changed||[]).forEach(k=>mark(k,1));$('folder').href=m.folderUrl;
+  const need=Object.keys(m.files).filter(k=>!img[k]||!meta[k]||meta[k].id!==m.files[k].id||meta[k].t!==m.files[k].t);
+  let left=need.length;const tick=()=>{if(left&&!c)msg('กำลังโหลดรูปจาก Google Drive… เหลือ '+left+' รูป')};
+  if(!need.length)done();else{done();tick()}
+  const res=await Promise.allSettled(need.map(k=>run('getImage',k).then(r=>{if(r){meta[k]={id:r.id,t:r.t};setImg(k,r.data)}left--;tick()})));
+  saveCache();
+  const bad=res.filter(r=>r.status==='rejected').length;
+  if(bad)msg('โหลดรูปจาก Drive ไม่ครบ '+bad+' รูป ลองรีเฟรชหน้า',1);else if(/กำลังตรวจ|กำลังโหลด/.test($('msg').textContent))msg('')};
  GAS=(LS.get('gas')||{}).url||'';
  let dp=GAS?drive():null;
  fresh=(async()=>{
@@ -229,7 +244,7 @@ async function start(){
    loadHist().catch(()=>{});
    const u=g&&g.url||'';
    if(!u){done();GAS='';msg('ยังไม่ได้เชื่อม Google Drive — กด “ตั้งค่า” แล้ววางลิงก์ Apps Script',1);$('cfg').showModal();return}
-   if(u!==GAS){GAS=u;LS.set('gas',{url:u});dp=drive()}
+   if(u!==GAS){GAS=u;LS.set('gas',{url:u});dp=drive()}else if(!dp)dp=drive();
    await dp;
   }catch(e){done();msg('โหลดข้อมูลไม่สำเร็จ: '+e.message,1)}
  })();
@@ -249,7 +264,7 @@ document.addEventListener('click',async e=>{
  if(c.contains('ctr')){resetPos(k);return}
  if(c.contains('zi')||c.contains('zo')){const p=P(k);p.z=Math.min(4,Math.max(1,+(p.z*(c.contains('zi')?1.15:1/1.15)).toFixed(3)));layout(k);return}
  b.disabled=true;msg('กำลังย้อนกลับไปใช้รูปก่อนหน้า…');
- try{const r=await run('restoreImage',k);if(r.ok){img[k]=r.image;hasOld[k]=r.hasOld;pos[k]={x:50,y:50,z:1};savePos();paint(k);saveCache();msg('ใช้รูปก่อนหน้าแล้ว')}else msg('ไม่มีรูปก่อนหน้า',1)}
+ try{const r=await run('restoreImage',k);if(r.ok){img[k]=r.image;hasOld[k]=r.hasOld;if(r.id)meta[k]={id:r.id,t:r.t};else delete meta[k];pos[k]={x:50,y:50,z:1};savePos();paint(k);saveCache();msg('ใช้รูปก่อนหน้าแล้ว')}else msg('ไม่มีรูปก่อนหน้า',1)}
  catch(err){msg('ย้อนรูปไม่สำเร็จ: '+err.message,1)}finally{b.disabled=false}
 });
 const shrink=f=>new Promise((ok,no)=>{
@@ -261,7 +276,7 @@ $('file').addEventListener('change',async()=>{
  const f=$('file').files[0],k=target;if(!f||!k)return;
  let d;try{d=await shrink(f)}catch(e){msg('เปิดไฟล์รูปนี้ไม่ได้ ลองใช้ไฟล์ JPG หรือ PNG',1);return}
  const prev=img[k],pp=pos[k];img[k]=d;pos[k]={x:50,y:50,z:1};paint(k);mark(k,1);msg('กำลังบันทึกรูปลง Google Drive…');
- try{await run('setImage',k,d);hasOld[k]=true;savePos();paint(k);saveCache();msg('เปลี่ยนรูปแล้ว (รูปเดิมเก็บไว้ในโฟลเดอร์ “รูปเก่า”)')}
+ try{const r=await run('setImage',k,d);hasOld[k]=true;if(r&&r.id)meta[k]={id:r.id,t:r.t};else delete meta[k];savePos();paint(k);saveCache();msg('เปลี่ยนรูปแล้ว (รูปเดิมเก็บไว้ในโฟลเดอร์ “รูปเก่า”)')}
  catch(e){img[k]=prev;if(pp)pos[k]=pp;paint(k);mark(k,0);msg('บันทึกรูปไม่สำเร็จ: '+e.message,1)}
 });
 
