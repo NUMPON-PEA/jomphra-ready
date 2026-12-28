@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>รายงานความพร้อม กฟส.จอมพระ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe8ee,#1c0f1a);--ink:light-dark(#2a1426,#f3e8f1);--pea:#74045f;--acc:#f2b705;--mute:light-dark(#6b5767,#b9a6b5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,"Leelawadee UI",Tahoma,sans-serif;overflow-x:clip}
+header{background:var(--pea);color:#fff;position:sticky;top:0;z-index:5}
+.bar{max-width:1240px;margin:auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.bar h1{font-size:20px;line-height:1.2;margin:0;flex:1 1 220px;font-weight:700}
+.bar h1 small{display:block;font-weight:400;font-size:14px;opacity:.85}
+label.d{display:flex;align-items:center;gap:8px;font-size:15px}
+input[type=date]{font:16px Sarabun,sans-serif;padding:8px 10px;border-radius:8px;border:0;min-height:44px}
+button{font:600 16px Sarabun,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#pdf{background:var(--acc);color:#2a1426}
+#hist{background:transparent;color:#fff;border:1px solid #ffffff80}
+#msg{max-width:1240px;margin:auto;padding:0 16px;min-height:1.6em;font-size:15px;color:var(--mute)}
+#msg.err{color:#c0392b}
+#prog{height:4px;background:var(--acc);width:0;transition:width .2s}
+#wrap{display:flex;justify-content:center;padding:8px 0 40px}
+#pages{width:794px;transform-origin:top center}
+.page{width:794px;height:1123px;background:#fff;color:#111;margin:0 0 24px;padding:50px 60px;box-shadow:0 4px 24px #0003;display:flex;flex-direction:column;gap:14px;overflow:hidden;font-family:Sarabun,sans-serif}
+.head{text-align:center;line-height:1.45}
+.head h2{font-size:21px;margin:0;font-weight:700}
+.head p{margin:2px 0;font-size:18px}
+.head .dt{color:#d00000;font-weight:600}
+.sec{display:flex;flex-direction:column;gap:6px;flex:1 1 0}
+.sec h3{margin:0;font-size:17px;font-weight:600}
+.row{display:flex;gap:14px;flex:1 1 0}
+.ph{position:relative;flex:1 1 0;background:#ddd center/cover no-repeat;border-radius:4px;border:1px solid #ccc}
+.ph.fit{background-size:contain;background-color:#fff;border:0}
+.ph .tools{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
+.ph .tools button{background:#fffffff0;color:var(--pea);box-shadow:0 2px 8px #0005;padding:0 14px;font-size:15px}
+.ph .tools .undo{color:#555}
+.ph .tag{position:absolute;left:8px;top:8px;background:var(--acc);color:#2a1426;font-size:13px;padding:2px 8px;border-radius:6px}
+.ed{outline:none;border-bottom:1px dashed transparent}
+.ed:hover,.ed:focus{border-bottom-color:#74045f80}
+.capture .tools,.capture .tag{display:none}
+.capture .ed{border:0}
+@media(prefers-reduced-motion:reduce){#prog{transition:none}}
+#loading{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;font-size:18px}
+dialog{border:0;border-radius:14px;padding:0;width:min(900px,94vw);max-height:86vh;background:light-dark(#fff,#2a1426);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--pea);color:#fff;position:sticky;top:0}
+.dh h2{margin:0;font-size:20px}.dh button{background:#fff;color:var(--pea)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid light-dark(#e6dbe4,#4a3346);text-align:start;vertical-align:top}
+th{background:light-dark(#f6eff5,#3a2236);white-space:nowrap}
+td a{color:light-dark(#74045f,#f3b6e4);font-weight:600}
+.empty{padding:24px 16px;color:var(--mute)}
+.dl{padding:10px 16px;font-size:15px}
+.ph .tools button[disabled]{opacity:.6}
+</style>
+</head>
+<body>
+<header>
+ <div class="bar">
+  <h1>รายงานความพร้อม กฟส.จอมพระ<small>แตะปุ่ม “เปลี่ยนรูป” บนภาพ · รูปที่ไม่เปลี่ยนจะใช้รูปเดิม</small></h1>
+  <label class="d" for="d">วันที่รายงาน <input type="date" id="d"></label>
+  <button id="hist" type="button">ประวัติการส่งออก</button>
+  <button id="pdf" type="button">บันทึกเป็น PDF</button>
+ </div>
+ <div id="prog"></div>
+</header>
+<p id="msg" role="status"></p>
+<div id="loading">กำลังโหลดรูปจาก Google Drive…</div>
+<dialog id="dlg"><div class="dh"><h2>ประวัติการส่งออก PDF</h2><button type="button" id="close">ปิด</button></div>
+<p class="dl">เก็บไว้ในชีต “ประวัติการส่งออก” · ไฟล์ PDF อยู่ใน <a id="folder" target="_blank" rel="noopener">โฟลเดอร์ Google Drive</a></p>
+<div class="scroll"><table><thead><tr><th>เวลาที่ส่งออก</th><th>วันที่รายงาน</th><th>ไฟล์</th><th>รูปที่เปลี่ยน</th><th>ผู้ส่งออก</th><th>KB</th></tr></thead><tbody id="hb"></tbody></table></div></dialog>
+<input type="file" id="file" accept="image/*" hidden>
+<div id="wrap"><div id="pages">
+
+<section class="page">
+ <div class="head">
+  <h2>รายงานประเมินความพร้อมศูนย์สั่งการและแก้กระแสไฟฟ้าขัดข้อง<br>ประจำสัปดาห์</h2>
+  <p>การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ</p>
+  <p class="dt" id="dt"></p>
+ </div>
+ <div class="sec" style="flex-grow:1.35"><div class="row"><div class="ph" data-k="cover"></div></div></div>
+ <div class="sec">
+  <h3 class="ed" contenteditable="true" data-c="c1">1. รูปถ่ายห้องเวรฯ แก้ไขกระแสไฟฟ้าขัดข้อง</h3>
+  <div class="row"><div class="ph" data-k="duty1"></div><div class="ph" data-k="duty2"></div></div>
+ </div>
+</section>
+
+<section class="page">
+ <div class="sec">
+  <h3 class="ed" contenteditable="true" data-c="c2">2. ห้องอุปกรณ์สื่อสาร</h3>
+  <div class="row"><div class="ph" data-k="comm1" style="flex-grow:1.4"></div><div class="ph" data-k="comm2"></div></div>
+ </div>
+ <div class="sec" style="flex-grow:1.25">
+  <h3 class="ed" contenteditable="true" data-c="c3">3. รูปถ่ายที่จอดรถ</h3>
+  <div class="row"><div class="ph" data-k="park"></div></div>
+ </div>
+</section>
+
+<section class="page">
+ <div class="sec">
+  <h3 class="ed" contenteditable="true" data-c="c4">4. รูปถ่ายรถแก้ไฟ หมายเลขทะเบียน 3ฒบ 5260 กทม.</h3>
+  <div class="row"><div class="ph" data-k="truck"></div></div>
+ </div>
+ <div class="sec">
+  <h3 class="ed" contenteditable="true" data-c="c5">5. รูปถ่ายอุปกรณ์สำรองและเครื่องมืออุปกรณ์แก้ไขไฟฟ้าขัดข้อง ประจำรถยนต์ทะเบียน 3ฒบ 5260 กทม.</h3>
+  <div class="row"><div class="ph" data-k="spare"></div></div>
+ </div>
+ <div class="sec">
+  <h3 class="ed" contenteditable="true" data-c="c6">6. รูปถ่ายในห้องเก็บอุปกรณ์แก้ไฟ</h3>
+  <div class="row"><div class="ph" data-k="store"></div></div>
+ </div>
+</section>
+
+<section class="page">
+ <div class="sec">
+  <h3 class="ed" contenteditable="true" data-c="c7">7. ใบรับ-ส่งมอบเวร</h3>
+  <div class="row"><div class="ph fit" data-k="form"></div></div>
+ </div>
+</section>
+
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const DAYS=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const thai=d=>'วัน'+DAYS[d.getDay()]+'ที่ '+pad(d.getDate())+' '+MONTHS[d.getMonth()]+' พ.ศ. '+(d.getFullYear()+543);
+const msg=(t,e)=>{$('msg').textContent=t;$('msg').className=e?'err':''};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const run=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
+
+/* date: always today's date */
+$('d').value=today();
+const showDate=()=>{$('dt').textContent=thai(parse($('d').value||today()))};
+$('d').addEventListener('input',showDate);showDate();
+
+const img={},hasOld={};
+const els=[...document.querySelectorAll('.ph')];
+els.forEach(el=>el.insertAdjacentHTML('beforeend','<span class="tag" hidden>รูปใหม่</span><div class="tools"><button type="button" class="undo" hidden>ใช้รูปก่อนหน้า</button><button type="button" class="chg">เปลี่ยนรูป</button></div>'));
+const paint=k=>{const el=document.querySelector('.ph[data-k="'+k+'"]');if(img[k])el.style.backgroundImage='url("'+img[k]+'")';el.querySelector('.undo').hidden=!hasOld[k]};
+const mark=(k,on)=>{document.querySelector('.ph[data-k="'+k+'"] .tag').hidden=!on};
+
+/* history */
+const renderHist=h=>{$('hb').innerHTML=h.length?h.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+(/^https:\/\//.test(r[3])?'<a target="_blank" rel="noopener" href="'+esc(r[3])+'">'+esc(r[2])+'</a>':esc(r[2]))+'</td><td>'+esc(r[4])+'</td><td>'+esc(r[5])+'</td><td>'+esc(r[6])+'</td></tr>').join(''):'<tr><td colspan="6" class="empty">ยังไม่มีการส่งออก</td></tr>'};
+$('hist').addEventListener('click',()=>$('dlg').showModal());
+$('close').addEventListener('click',()=>$('dlg').close());
+
+/* load from Drive */
+run('getState').then(s=>{
+ Object.assign(img,s.images);Object.assign(hasOld,s.hasOld);
+ Object.keys(img).forEach(paint);(s.changed||[]).forEach(k=>mark(k,1));
+ document.querySelectorAll('[data-c]').forEach(h=>{if(s.captions[h.dataset.c])h.textContent=s.captions[h.dataset.c]});
+ renderHist(s.history);$('folder').href=s.folderUrl;
+ $('loading').remove();
+}).catch(e=>{$('loading').textContent='โหลดข้อมูลไม่สำเร็จ: '+e.message});
+
+/* change / restore photo */
+let target=null;
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('.ph button');if(!b)return;
+ const k=b.closest('.ph').dataset.k;
+ if(b.classList.contains('chg')){target=k;$('file').value='';$('file').click();return}
+ b.disabled=true;msg('กำลังย้อนกลับไปใช้รูปก่อนหน้า…');
+ try{const r=await run('restoreImage',k);if(r.ok){img[k]=r.image;hasOld[k]=r.hasOld;paint(k);msg('ใช้รูปก่อนหน้าแล้ว')}else msg('ไม่มีรูปก่อนหน้า',1)}
+ catch(err){msg('ย้อนรูปไม่สำเร็จ: '+err.message,1)}finally{b.disabled=false}
+});
+const shrink=f=>new Promise((ok,no)=>{
+ const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const s=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};
+ im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('bad'))};im.src=u;
+});
+$('file').addEventListener('change',async()=>{
+ const f=$('file').files[0],k=target;if(!f||!k)return;
+ let d;try{d=await shrink(f)}catch(e){msg('เปิดไฟล์รูปนี้ไม่ได้ ลองใช้ไฟล์ JPG หรือ PNG',1);return}
+ const prev=img[k];img[k]=d;paint(k);mark(k,1);msg('กำลังบันทึกรูปลง Google Drive…');
+ try{await run('setImage',k,d);hasOld[k]=true;paint(k);msg('เปลี่ยนรูปแล้ว (รูปเดิมเก็บไว้ในโฟลเดอร์ “รูปเก่า”)')}
+ catch(e){img[k]=prev;paint(k);mark(k,0);msg('บันทึกรูปไม่สำเร็จ: '+e.message,1)}
+});
+
+/* captions */
+let ct=null;
+document.querySelectorAll('[data-c]').forEach(h=>h.addEventListener('input',()=>{clearTimeout(ct);ct=setTimeout(()=>{const o={};document.querySelectorAll('[data-c]').forEach(x=>o[x.dataset.c]=x.textContent);run('saveCaptions',o).catch(()=>{})},800)}));
+
+/* fit preview */
+const fit=()=>{const w=Math.min(1,(document.documentElement.clientWidth-16)/794);const p=$('pages');p.style.transform='scale('+w+')';p.style.marginBottom=(-(1-w)*p.offsetHeight)+'px'};
+const ro=new ResizeObserver(fit);ro.observe(document.documentElement);
+
+/* PDF */
+const fname=()=>{const d=parse($('d').value||today());return 'รายงานความพร้อม กฟส.จอมพระ '+pad(d.getDate())+'-'+pad(d.getMonth()+1)+'-'+(d.getFullYear()+543)+'.pdf'};
+async function makePdf(){
+ await document.fonts.ready;
+ const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
+ const pages=[...document.querySelectorAll('.page')];
+ for(let i=0;i<pages.length;i++){
+  $('prog').style.width=(i/pages.length*80)+'%';
+  const c=await html2canvas(pages[i],{scale:2,logging:false,backgroundColor:'#ffffff',onclone:d=>{d.getElementById('pages').style.transform='none';d.body.classList.add('capture')}});
+  if(i)pdf.addPage();
+  pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,210,297);
+ }
+ return pdf;
+}
+$('pdf').addEventListener('click',async()=>{
+ const b=$('pdf');b.disabled=true;msg('กำลังสร้าง PDF…');
+ try{
+  const pdf=await makePdf(),name=fname();
+  try{pdf.save(name)}catch(e){}
+  msg('กำลังบันทึก PDF ลง Google Drive…');$('prog').style.width='90%';
+  const b64=pdf.output('datauristring').split(',')[1];
+  const r=await run('savePdf',b64,name,$('dt').textContent);
+  renderHist(r.history);document.querySelectorAll('.tag').forEach(t=>t.hidden=true);
+  $('msg').innerHTML='บันทึกแล้ว: <a target="_blank" rel="noopener" href="'+esc(r.url)+'">'+esc(name)+'</a> · เก็บในประวัติการส่งออกแล้ว';$('msg').className='';
+  $('prog').style.width='100%';
+ }catch(e){msg('บันทึก PDF ไม่สำเร็จ: '+(e&&e.message||e),1)}
+ finally{b.disabled=false;setTimeout(()=>$('prog').style.width='0',800)}
+});
+}
+</script>
+</body>
+</html>
