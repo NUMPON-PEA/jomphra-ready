@@ -20,11 +20,13 @@ input[type=date]{font:16px Sarabun,sans-serif;padding:8px 10px;border-radius:8px
 button{font:600 16px Sarabun,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #pdf{background:var(--acc);color:#2a1426}
+#hub{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #ffffff80;color:#fff;text-decoration:none;font-weight:600;font-size:15px}
+#hub:hover{background:#ffffff1a}#hub:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #hist,#set{background:transparent;color:#fff;border:1px solid #ffffff80}
 #msg{max-width:1240px;margin:auto;padding:0 16px;min-height:1.6em;font-size:15px;color:var(--mute)}
 #msg.err{color:#c0392b}
 #prog{height:4px;background:var(--acc);width:0;transition:width .2s}
-#wrap{display:flex;justify-content:center;padding:8px 0 40px}
+#wrap{display:flex;justify-content:center;padding:8px 0 40px;overflow-x:clip}
 #pages{width:794px;transform-origin:top center}
 .page{width:794px;height:1123px;background:#fff;color:#111;margin:0 0 24px;padding:50px 60px;box-shadow:0 4px 24px #0003;display:flex;flex-direction:column;gap:14px;overflow:hidden;font-family:Sarabun,sans-serif}
 .head{text-align:center;line-height:1.45}
@@ -73,7 +75,7 @@ td a{color:light-dark(#74045f,#f3b6e4);font-weight:600}
  <div class="bar">
   <h1>รายงานความพร้อม กฟส.จอมพระ<small>แตะ “ขยับภาพ” หรือ “เปลี่ยนรูป” บนภาพ · รูปที่ไม่เปลี่ยนจะใช้รูปเดิม</small></h1>
   <label class="d" for="d">วันที่รายงาน <input type="date" id="d"></label>
-  <button id="hist" type="button">ประวัติการส่งออก</button><button id="set" type="button" aria-label="ตั้งค่า">ตั้งค่า</button>
+  <a id="hub" href="https://numpon-pea.github.io/FCPR/">← ระบบงาน การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ</a><button id="hist" type="button">ประวัติการส่งออก</button><button id="set" type="button" aria-label="ตั้งค่า">ตั้งค่า</button>
   <button id="pdf" type="button">บันทึกเป็น PDF</button>
  </div>
  <div id="prog"></div>
